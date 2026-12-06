@@ -16,6 +16,23 @@ type Listing = {
   images: string[];
 };
 
+function ListingPhoto({ url, title }: { url?: string; title: string }) {
+  const [failed, setFailed] = useState(false);
+
+  if (!url || failed) {
+    return <span className="image-fallback">N</span>;
+  }
+
+  return (
+    <img
+      src={url}
+      alt={title}
+      loading="lazy"
+      onError={() => setFailed(true)}
+    />
+  );
+}
+
 export default function MarketGrid({ maxItems }: { maxItems?: number }) {
   const [items, setItems] = useState<Listing[]>([]);
   const [loading, setLoading] = useState(true);
@@ -30,9 +47,20 @@ export default function MarketGrid({ maxItems }: { maxItems?: number }) {
       : query(collection(db, "listings"), ...base);
 
     return onSnapshot(q, (snapshot) => {
-      setItems(snapshot.docs.map((d) => ({ id: d.id, ...d.data() } as Listing)));
+      setItems(snapshot.docs.map((d) => {
+        const data = d.data();
+        const images = Array.isArray(data.images)
+          ? data.images.filter((url): url is string =>
+              typeof url === "string" && url.startsWith("https://"))
+          : [];
+
+        return { id: d.id, ...data, images } as Listing;
+      }));
       setLoading(false);
-    }, () => setLoading(false));
+    }, (error) => {
+      console.error("Public listings error:", error);
+      setLoading(false);
+    });
   }, [maxItems]);
 
   if (loading) return <div className="market-message">Loading accounts...</div>;
@@ -52,9 +80,7 @@ export default function MarketGrid({ maxItems }: { maxItems?: number }) {
       {items.map((item) => (
         <Link className="listing-card" href={`/account/${item.id}`} key={item.id}>
           <div className="listing-image">
-            {item.images?.[0]
-              ? <img src={item.images[0]} alt={item.title} />
-              : <span>N</span>}
+            <ListingPhoto url={item.images?.[0]} title={item.title} />
           </div>
           <div className="listing-info">
             <span className="section-kicker">AVAILABLE ACCOUNT</span>

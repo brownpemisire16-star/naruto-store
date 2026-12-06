@@ -114,6 +114,9 @@ export default function AdminDashboardClient() {
         });
         const result = await response.json();
         if (!response.ok) throw new Error(result.error || "Image upload failed.");
+        if (typeof result.url !== "string" || !result.url.startsWith("https://")) {
+          throw new Error("Image service did not return a valid image URL.");
+        }
         uploaded.push(result.url);
       }
       setImages((old) => [...old, ...uploaded]);
@@ -133,9 +136,11 @@ export default function AdminDashboardClient() {
       const payload = {
         title: title.trim(), description: description.trim(),
         price: Number(price), negotiable, published,
-        images, status: "available",
+        images: images.filter((url) => typeof url === "string" && url.startsWith("https://")),
+        status: "available",
         updatedAt: serverTimestamp(),
       };
+      const savedImageCount = payload.images.length;
       let id = editingId;
       if (editingId) {
         await updateDoc(doc(db, "listings", editingId), payload);
@@ -154,7 +159,8 @@ export default function AdminDashboardClient() {
           updatedAt: serverTimestamp(),
         }, { merge: true });
       }
-      resetForm(); setMessage("Listing saved successfully.");
+      resetForm();
+      setMessage(`Listing saved successfully. ${savedImageCount} photo(s) saved with this listing.`);
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "Could not save listing.");
     } finally { setBusy(false); }
@@ -241,6 +247,7 @@ export default function AdminDashboardClient() {
           <label className="check-line"><input type="checkbox" checked={negotiable} onChange={(e) => setNegotiable(e.target.checked)} /> Negotiable price</label>
           <label className="check-line"><input type="checkbox" checked={published} onChange={(e) => setPublished(e.target.checked)} /> Publish listing publicly</label>
           <label>Account photos (multiple allowed)<input type="file" accept="image/*" multiple onChange={(e) => uploadFiles(e.target.files)} /></label>
+          <p className="form-note">After uploading photos, press CREATE LISTING or SAVE CHANGES to publish the photos with the account. Current photos: {images.length}.</p>
           <div className="admin-image-row">
             {images.map((url) => <div key={url}><img src={url} alt="Listing preview" /><button type="button" onClick={() => setImages((old) => old.filter((x) => x !== url))}>Remove</button></div>)}
           </div>

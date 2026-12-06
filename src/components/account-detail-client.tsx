@@ -13,7 +13,25 @@ type Listing = {
   negotiable: boolean;
   images: string[];
   status: string;
+  published: boolean;
 };
+
+function GalleryPhoto({ url, title }: { url: string; title: string }) {
+  const [failed, setFailed] = useState(false);
+
+  if (failed) {
+    return <div className="gallery-photo-fallback">IMAGE UNAVAILABLE</div>;
+  }
+
+  return (
+    <img
+      src={url}
+      alt={title}
+      loading="lazy"
+      onError={() => setFailed(true)}
+    />
+  );
+}
 
 export default function AccountDetailClient() {
   const params = useParams();
@@ -24,14 +42,27 @@ export default function AccountDetailClient() {
   useEffect(() => {
     if (!id) return;
     return onSnapshot(doc(db, "listings", id), (snap) => {
-      setItem(snap.exists() ? snap.data() as Listing : null);
+      if (!snap.exists()) {
+        setItem(null);
+      } else {
+        const data = snap.data();
+        const images = Array.isArray(data.images)
+          ? data.images.filter((url): url is string =>
+              typeof url === "string" && url.startsWith("https://"))
+          : [];
+
+        setItem({ ...data, images } as Listing);
+      }
       setLoading(false);
-    }, () => setLoading(false));
+    }, (error) => {
+      console.error("Account details error:", error);
+      setLoading(false);
+    });
   }, [id]);
 
   if (loading) return <div className="page-content">Loading account...</div>;
 
-  if (!item || item.status !== "available") {
+  if (!item || item.status !== "available" || item.published !== true) {
     return (
       <section className="page-content">
         <div className="empty-market">
@@ -52,9 +83,15 @@ export default function AccountDetailClient() {
       </section>
       <section className="account-detail page-content">
         <div className="account-gallery">
-          {item.images?.length
-            ? item.images.map((url, i) => <img key={url} src={url} alt={`${item.title} photo ${i + 1}`} />)
-            : <div className="listing-image"><span>N</span></div>}
+          {item.images.length
+            ? item.images.map((url, i) => (
+                <GalleryPhoto
+                  key={`${url}-${i}`}
+                  url={url}
+                  title={`${item.title} photo ${i + 1}`}
+                />
+              ))
+            : <div className="gallery-photo-fallback">NO PHOTOS AVAILABLE</div>}
         </div>
         <div className="account-summary">
           <span className="section-kicker">AVAILABLE ACCOUNT</span>
