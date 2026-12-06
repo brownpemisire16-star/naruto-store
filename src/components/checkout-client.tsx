@@ -22,6 +22,7 @@ export default function CheckoutClient() {
   const router = useRouter();
   const listingId = params.get("listing") || "";
   const [listing, setListing] = useState<CheckoutListing | null>(null);
+  const [listingLoading, setListingLoading] = useState(true);
   const [name, setName] = useState("");
   const [contact, setContact] = useState("");
   const [method, setMethod] = useState<PaymentMethod>("bank_transfer");
@@ -31,19 +32,59 @@ export default function CheckoutClient() {
   const [error, setError] = useState("");
 
   useEffect(() => {
-    if (!listingId) return;
+    if (!listingId) {
+      setListingLoading(false);
+      return;
+    }
+
     getDoc(doc(db, "listings", listingId)).then((snap) => {
       setListing(snap.exists()
         ? ({ id: snap.id, ...snap.data() } as CheckoutListing)
         : null);
-    }).catch(() => setError("Could not load this listing."));
+      setListingLoading(false);
+    }).catch(() => {
+      setError("Could not load this listing. Please try again.");
+      setListingLoading(false);
+    });
   }, [listingId]);
+
+  function selectProof(file: File | null) {
+    setError("");
+    if (!file) {
+      setProof(null);
+      return;
+    }
+
+    const allowed = ["image/jpeg", "image/png", "image/webp"];
+    if (!allowed.includes(file.type)) {
+      setProof(null);
+      setError("Choose a JPG, PNG or WEBP image.");
+      return;
+    }
+    if (file.size > 8 * 1024 * 1024) {
+      setProof(null);
+      setError("Your payment screenshot must be 8MB or smaller.");
+      return;
+    }
+    setProof(file);
+  }
 
   async function submit(e: FormEvent) {
     e.preventDefault();
+    setError("");
 
     if (!listing || listing.status !== "available" || listing.published === false) {
       setError("This account is no longer available.");
+      return;
+    }
+
+    if (name.trim().length < 2) {
+      setError("Enter your full name.");
+      return;
+    }
+
+    if (contact.trim().replace(/\s/g, "").length < 7) {
+      setError("Enter a valid contact number.");
       return;
     }
 
@@ -53,7 +94,6 @@ export default function CheckoutClient() {
     }
 
     setBusy(true);
-    setError("");
 
     try {
       const user = await ensureGuest();
@@ -118,25 +158,60 @@ export default function CheckoutClient() {
     }
   }
 
-  if (!listingId) return <div className="empty-market">Choose an account before checkout.</div>;
-  if (!listing) return <div className="market-message">Loading order details...</div>;
+  if (!listingId) {
+    return (
+      <div className="empty-market">
+        Choose an account before checkout.
+        <p><a href="/accounts" className="text-link">Browse available accounts</a></p>
+      </div>
+    );
+  }
+
+  if (listingLoading) return <div className="market-message">Loading order details...</div>;
+
+  if (!listing || listing.status !== "available" || listing.published === false) {
+    return (
+      <div className="empty-market">
+        <h3>ACCOUNT UNAVAILABLE</h3>
+        <p>This account cannot currently be ordered.</p>
+        <a href="/accounts" className="primary-button">VIEW ACCOUNTS</a>
+      </div>
+    );
+  }
 
   return (
-    <div>
-      <form className="store-form" onSubmit={submit}>
+    <div className="checkout-layout">
+      <aside className="checkout-summary">
+        <span className="section-kicker">YOUR SELECTION</span>
         <h2>{listing.title}</h2>
-        <p>Price: <strong>₦{Number(listing.price).toLocaleString("en-NG")}</strong></p>
+        <div className="detail-price">₦{Number(listing.price).toLocaleString("en-NG")}</div>
+        <p>Check your details carefully before submitting your order.</p>
+      </aside>
 
-        <label>Your name
-          <input required maxLength={80} value={name} onChange={(e) => setName(e.target.value)} />
+      <form className="store-form checkout-form" onSubmit={submit}>
+        <div className="checkout-step">
+          <span>01</span>
+          <div><h2>Customer information</h2><p>Enter the contact details the store can use to reach you.</p></div>
+        </div>
+
+        <label>Your full name
+          <input required minLength={2} maxLength={80} value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" placeholder="Enter your name" />
         </label>
 
         <label>Contact number
-          <input required maxLength={40} value={contact} onChange={(e) => setContact(e.target.value)} placeholder="Your WhatsApp or phone number" />
+          <input required type="tel" minLength={7} maxLength={40} value={contact} onChange={(e) => setContact(e.target.value)} autoComplete="tel" placeholder="Your WhatsApp or phone number" />
         </label>
 
+        <div className="checkout-step">
+          <span>02</span>
+          <div><h2>Payment method</h2><p>Select how you want to arrange payment.</p></div>
+        </div>
+
         <label>Payment method
-          <select value={method} onChange={(e) => setMethod(e.target.value as PaymentMethod)}>
+          <select value={method} onChange={(e) => {
+            setMethod(e.target.value as PaymentMethod);
+            setError("");
+          }}>
             <option value="bank_transfer">Bank transfer</option>
             <option value="contact_seller">Contact seller to arrange payment</option>
           </select>
@@ -147,7 +222,7 @@ export default function CheckoutClient() {
             <PaymentDetails />
 
             <label>Transaction reference
-              <input maxLength={100} value={reference} onChange={(e) => setReference(e.target.value)} placeholder="Enter transaction reference" />
+              <input maxLength={100} value={reference} onChange={(e) => setReference(e.target.value)} placeholder="Enter transaction reference if available" />
             </label>
 
             <label>Payment screenshot (JPG, PNG or WEBP; max 8MB)
@@ -155,24 +230,23 @@ export default function CheckoutClient() {
                 type="file"
                 accept="image/jpeg,image/png,image/webp"
                 required
-                onChange={(e) => setProof(e.target.files?.[0] || null)}
+                onChange={(e) => selectProof(e.target.files?.[0] || null)}
               />
             </label>
+            {proof && <p className="selected-proof">Selected: {proof.name}</p>}
           </>
         )}
 
-        {method === "contact_seller" && (
-          <PaymentDetails />
-        )}
+        {method === "contact_seller" && <PaymentDetails />}
 
         <p className="form-note">
-          Your order stays pending until the administrator checks your payment.
+          Your order stays pending until the administrator reviews it.
           Never send your payment PIN or banking password.
         </p>
 
-        {error && <p className="form-error">{error}</p>}
+        {error && <p className="form-error" role="alert">{error}</p>}
 
-        <button className="primary-button" disabled={busy}>
+        <button className="primary-button checkout-submit" disabled={busy}>
           {busy ? "SUBMITTING..." : "SUBMIT ORDER"}
         </button>
       </form>

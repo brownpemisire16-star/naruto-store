@@ -369,3 +369,167 @@ button, a { -webkit-tap-highlight-color: transparent; }
   text-align: center;
   font-size: 12px;
 }
+
+
+/* PHASE 5 MARKETPLACE AND CHECKOUT IMPROVEMENTS */
+.market-filters {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(160px, 1fr) auto;
+  gap: 14px;
+  align-items: end;
+  margin-bottom: 25px;
+  padding: 20px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+}
+.market-search, .market-sort {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  color: #aaa;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 1px;
+}
+.market-search input, .market-sort select {
+  min-width: 0;
+  width: 100%;
+  padding: 13px;
+  background: #080808;
+  border: 1px solid #333;
+  color: white;
+  font: inherit;
+  font-size: 13px;
+  outline: none;
+}
+.market-search input:focus, .market-sort select:focus {
+  border-color: var(--red);
+}
+.market-check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 42px;
+  color: #ddd;
+  font-size: 12px;
+}
+.market-check input { accent-color: var(--red); }
+.market-results {
+  grid-column: 1 / -1;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+  color: #999;
+  font-size: 11px;
+}
+.market-results button {
+  border: 0;
+  background: transparent;
+  color: var(--red);
+  font-size: 10px;
+  font-weight: 900;
+  cursor: pointer;
+}
+.account-gallery-wrap { min-width: 0; }
+.account-main-photo {
+  display: grid;
+  min-height: 260px;
+  place-items: center;
+  overflow: hidden;
+  background: #181818;
+  border: 1px solid var(--border);
+}
+.account-main-photo img {
+  display: block;
+  width: 100%;
+  max-height: 560px;
+  aspect-ratio: 4 / 3;
+  object-fit: contain;
+}
+.account-thumbnails {
+  display: flex;
+  gap: 10px;
+  overflow-x: auto;
+  padding: 12px 1px 5px;
+}
+.account-thumbnails button {
+  flex: 0 0 82px;
+  height: 68px;
+  padding: 0;
+  overflow: hidden;
+  background: #111;
+  border: 1px solid var(--border);
+  cursor: pointer;
+}
+.account-thumbnails button.active { border: 2px solid var(--red); }
+.account-thumbnails img { width: 100%; height: 100%; object-fit: cover; }
+.gallery-count { color: #888; font-size: 11px; }
+.account-summary .account-description { white-space: pre-wrap; overflow-wrap: anywhere; }
+.price-condition { margin-bottom: 22px; }
+.account-detail-note {
+  margin: 25px 0;
+  padding: 16px;
+  background: #190e0f;
+  border: 1px solid rgba(255,32,43,.2);
+}
+.account-detail-note strong { color: var(--red); font-size: 10px; letter-spacing: 1px; }
+.account-detail-note p { margin-bottom: 0; font-size: 12px; }
+.account-order-button { display: block; text-align: center; }
+.back-market-link {
+  display: inline-block;
+  margin-top: 18px;
+  color: #aaa;
+  font-size: 11px;
+}
+.back-market-link:hover { color: var(--red); }
+.checkout-layout {
+  display: grid;
+  grid-template-columns: minmax(220px, .75fr) minmax(0, 1.25fr);
+  align-items: start;
+  gap: 22px;
+}
+.checkout-summary {
+  padding: 25px;
+  background: #111;
+  border: 1px solid var(--border);
+}
+.checkout-summary h2 { line-height: 1.4; }
+.checkout-summary p { color: #999; font-size: 12px; line-height: 1.8; }
+.checkout-form { max-width: none; }
+.checkout-step {
+  display: flex;
+  align-items: flex-start;
+  gap: 13px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--border);
+}
+.checkout-step > span {
+  display: grid;
+  width: 32px;
+  height: 32px;
+  flex: 0 0 32px;
+  place-items: center;
+  background: #2b1013;
+  color: var(--red);
+  font-size: 12px;
+  font-weight: 900;
+}
+.checkout-step h2 { margin: 0 0 5px; font-size: 17px; }
+.checkout-step p { margin: 0; color: #999; font-size: 11px; line-height: 1.6; }
+.selected-proof { color: #aaa; font-size: 11px; overflow-wrap: anywhere; }
+.checkout-submit { width: 100%; }
+@media (max-width: 760px) {
+  .market-filters { grid-template-columns: 1fr; padding: 15px; }
+  .market-results { grid-column: auto; }
+  .checkout-layout { grid-template-columns: 1fr; }
+  .checkout-summary { padding: 19px; }
+  .account-main-photo { min-height: 210px; }
+  .account-thumbnails button { flex-basis: 72px; height: 60px; }
+  .account-summary { padding: 20px; }
+  .account-summary h2 { font-size: 23px; }
+  .checkout-form { padding: 18px; }
+  .market-results button { white-space: nowrap; }
+}

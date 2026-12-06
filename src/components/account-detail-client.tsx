@@ -27,7 +27,6 @@ function GalleryPhoto({ url, title }: { url: string; title: string }) {
     <img
       src={url}
       alt={title}
-      loading="lazy"
       onError={() => setFailed(true)}
     />
   );
@@ -38,9 +37,14 @@ export default function AccountDetailClient() {
   const id = String(params.id || "");
   const [item, setItem] = useState<Listing | null>(null);
   const [loading, setLoading] = useState(true);
+  const [selectedImage, setSelectedImage] = useState(0);
 
   useEffect(() => {
-    if (!id) return;
+    if (!id) {
+      setLoading(false);
+      return;
+    }
+
     return onSnapshot(doc(db, "listings", id), (snap) => {
       if (!snap.exists()) {
         setItem(null);
@@ -52,6 +56,7 @@ export default function AccountDetailClient() {
           : [];
 
         setItem({ ...data, images } as Listing);
+        setSelectedImage(0);
       }
       setLoading(false);
     }, (error) => {
@@ -74,32 +79,67 @@ export default function AccountDetailClient() {
     );
   }
 
+  const safePrice = Number(item.price);
+
   return (
     <>
       <section className="page-hero">
         <span className="section-kicker">ACCOUNT INFORMATION</span>
         <h1>{item.title}</h1>
-        <p>Review the listing before placing your order.</p>
+        <p>Review the account photos, description and price before placing your order.</p>
       </section>
+
       <section className="account-detail page-content">
-        <div className="account-gallery">
-          {item.images.length
-            ? item.images.map((url, i) => (
-                <GalleryPhoto
+        <div className="account-gallery-wrap">
+          <div className="account-main-photo">
+            {item.images.length ? (
+              <GalleryPhoto
+                url={item.images[selectedImage] || item.images[0]}
+                title={`${item.title} photo ${selectedImage + 1}`}
+              />
+            ) : (
+              <div className="gallery-photo-fallback">NO PHOTOS AVAILABLE</div>
+            )}
+          </div>
+
+          {item.images.length > 1 && (
+            <div className="account-thumbnails">
+              {item.images.map((url, i) => (
+                <button
+                  type="button"
                   key={`${url}-${i}`}
-                  url={url}
-                  title={`${item.title} photo ${i + 1}`}
-                />
-              ))
-            : <div className="gallery-photo-fallback">NO PHOTOS AVAILABLE</div>}
+                  className={selectedImage === i ? "active" : ""}
+                  onClick={() => setSelectedImage(i)}
+                  aria-label={`View photo ${i + 1}`}
+                >
+                  <img src={url} alt={`${item.title} thumbnail ${i + 1}`} loading="lazy" />
+                </button>
+              ))}
+            </div>
+          )}
+          <p className="gallery-count">
+            {item.images.length} account photo(s)
+          </p>
         </div>
+
         <div className="account-summary">
           <span className="section-kicker">AVAILABLE ACCOUNT</span>
           <h2>{item.title}</h2>
-          <p>{item.description}</p>
-          <div className="detail-price">₦{Number(item.price).toLocaleString("en-NG")}</div>
-          <p>{item.negotiable ? "Price is negotiable." : "Fixed price."}</p>
-          <Link href={`/checkout?listing=${id}`} className="primary-button">CONTINUE TO ORDER ↗</Link>
+          <p className="account-description">{item.description}</p>
+          <div className="detail-price">
+            ₦{(Number.isFinite(safePrice) ? safePrice : 0).toLocaleString("en-NG")}
+          </div>
+          <p className="price-condition">
+            {item.negotiable ? "Price is negotiable." : "Fixed price."}
+          </p>
+          <div className="account-detail-note">
+            <strong>BEFORE YOU ORDER</strong>
+            <p>Review the available photos and account information. Payment is checked by the store administrator before account details are released.</p>
+          </div>
+          <Link href={`/checkout?listing=${id}`} className="primary-button account-order-button">
+            CONTINUE TO ORDER ↗
+          </Link>
+          <Link href="/accounts" className="back-market-link">← BACK TO ACCOUNTS</Link>
         </div>
       </section>
     </>
