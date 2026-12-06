@@ -8,13 +8,14 @@ export function getServerAuth() {
     throw new Error("Firebase service account is not configured.");
   }
 
-  const cleaned = raw.trim();
-    const unwrapped =
-      (cleaned.startsWith('"') && cleaned.endsWith('"')) ||
-      (cleaned.startsWith("'") && cleaned.endsWith("'"))
-        ? cleaned.slice(1, -1)
-        : cleaned;
-    const serviceAccount = JSON.parse(unwrapped);
+  const start = raw.indexOf("{");
+  const end = raw.lastIndexOf("}");
+
+  if (start < 0 || end <= start) {
+    throw new Error("Firebase service account JSON object not found.");
+  }
+
+  const serviceAccount = JSON.parse(raw.slice(start, end + 1));
 
   const app = getApps().length
     ? getApps()[0]
