@@ -70,8 +70,25 @@ export default function CheckoutClient() {
           body: uploadForm,
         });
 
-        const result = await response.json();
-        if (!response.ok) throw new Error(result.error || "Payment screenshot upload failed.");
+        const responseText = await response.text();
+        let result: { error?: string; url?: string } = {};
+
+        if (responseText.trim()) {
+          try {
+            result = JSON.parse(responseText);
+          } catch {
+            throw new Error(`Payment upload returned an unreadable response (HTTP ${response.status}).`);
+          }
+        }
+
+        if (!response.ok) {
+          throw new Error(result.error || `Payment screenshot upload failed (HTTP ${response.status}).`);
+        }
+
+        if (typeof result.url !== "string" || !result.url.startsWith("https://")) {
+          throw new Error("The payment image service did not return a valid image URL.");
+        }
+
         paymentProofUrl = result.url;
       }
 

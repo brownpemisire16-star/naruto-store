@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getServerAuth } from "@/lib/admin-server";
 
-
 export async function POST(request: NextRequest) {
   try {
     const authorization = request.headers.get("authorization") || "";
@@ -13,14 +12,21 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "Sign-in required." }, { status: 401 });
     }
 
-    await getServerAuth().verifyIdToken(token);
+    try {
+      await getServerAuth().verifyIdToken(token);
+    } catch {
+      return NextResponse.json(
+        { error: "Your session is invalid or expired. Please try again." },
+        { status: 401 }
+      );
+    }
 
     const privateKey = process.env.IMAGEKIT_PRIVATE_KEY;
     const endpoint = process.env.NEXT_PUBLIC_IMAGEKIT_URL_ENDPOINT;
 
     if (!privateKey || !endpoint) {
       return NextResponse.json(
-        { error: "Payment image service is not configured." },
+        { error: "Payment image service is not configured on the server." },
         { status: 500 }
       );
     }
@@ -29,7 +35,10 @@ export async function POST(request: NextRequest) {
     const file = form.get("file");
 
     if (!(file instanceof File)) {
-      return NextResponse.json({ error: "Choose a payment screenshot." }, { status: 400 });
+      return NextResponse.json(
+        { error: "Choose a payment screenshot." },
+        { status: 400 }
+      );
     }
 
     const allowed = ["image/jpeg", "image/png", "image/webp"];
@@ -59,20 +68,41 @@ export async function POST(request: NextRequest) {
       body: upload,
     });
 
-    const result = await response.json();
+    const responseText = await response.text();
+    let result: { url?: string; message?: string; error?: string } = {};
+
+    if (responseText.trim()) {
+      try {
+        result = JSON.parse(responseText);
+      } catch {
+        console.error("ImageKit payment upload returned invalid JSON. HTTP:", response.status);
+        return NextResponse.json(
+          { error: `Payment image service returned an unreadable response (HTTP ${response.status}).` },
+          { status: 502 }
+        );
+      }
+    } else {
+      console.error("ImageKit payment upload returned an empty response. HTTP:", response.status);
+      return NextResponse.json(
+        { error: `Payment image service returned an empty response (HTTP ${response.status}).` },
+        { status: 502 }
+      );
+    }
 
     if (!response.ok || !result.url) {
+      console.error("ImageKit payment upload failed. HTTP:", response.status);
       return NextResponse.json(
-        { error: "Payment screenshot upload failed. Please try again." },
+        { error: result.message || result.error || `Payment screenshot upload failed (HTTP ${response.status}).` },
         { status: 502 }
       );
     }
 
     return NextResponse.json({ url: result.url });
-  } catch {
+  } catch (error) {
+    console.error("Payment proof upload error:", error);
     return NextResponse.json(
-      { error: "Could not verify your session or upload the image." },
-      { status: 401 }
+      { error: "Could not process the payment screenshot. Please try again." },
+      { status: 500 }
     );
   }
 }

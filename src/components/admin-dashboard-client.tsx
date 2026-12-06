@@ -100,7 +100,11 @@ export default function AdminDashboardClient() {
   }
 
   async function uploadFiles(files: FileList | null) {
-    if (!files?.length || !user) return;
+    if (!files?.length) return;
+    if (!user) {
+      setMessage("Admin session is unavailable. Please sign in again.");
+      return;
+    }
     setBusy(true); setMessage("Uploading images...");
     try {
       const token = await user.getIdToken();
@@ -112,8 +116,21 @@ export default function AdminDashboardClient() {
           headers: { Authorization: `Bearer ${token}` },
           body: form,
         });
-        const result = await response.json();
-        if (!response.ok) throw new Error(result.error || "Image upload failed.");
+        const responseText = await response.text();
+        let result: { error?: string; url?: string } = {};
+
+        if (responseText.trim()) {
+          try {
+            result = JSON.parse(responseText);
+          } catch {
+            throw new Error(`Image upload returned an unreadable response (HTTP ${response.status}).`);
+          }
+        }
+
+        if (!response.ok) {
+          throw new Error(result.error || `Image upload failed (HTTP ${response.status}).`);
+        }
+
         if (typeof result.url !== "string" || !result.url.startsWith("https://")) {
           throw new Error("Image service did not return a valid image URL.");
         }
