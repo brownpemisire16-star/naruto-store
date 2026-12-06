@@ -8,7 +8,13 @@ export function getServerAuth() {
     throw new Error("Firebase service account is not configured.");
   }
 
-  const serviceAccount = JSON.parse(raw);
+  const cleaned = raw.trim();
+    const unwrapped =
+      (cleaned.startsWith('"') && cleaned.endsWith('"')) ||
+      (cleaned.startsWith("'") && cleaned.endsWith("'"))
+        ? cleaned.slice(1, -1)
+        : cleaned;
+    const serviceAccount = JSON.parse(unwrapped);
 
   const app = getApps().length
     ? getApps()[0]
