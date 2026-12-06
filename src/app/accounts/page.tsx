@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import SiteShell from "@/components/site-shell";
+import MarketGrid from "@/components/market-grid";
 
 export const metadata: Metadata = { title: "All Accounts" };
 
@@ -17,12 +17,7 @@ export default function AccountsPage() {
           <strong>ACCOUNT CATALOGUE</strong>
           <span>LIVE LISTINGS</span>
         </div>
-        <div className="empty-market">
-          <div className="empty-icon">N</div>
-          <h3>NO ACCOUNTS AVAILABLE YET</h3>
-          <p>When the administrator publishes an account, it will appear here automatically.</p>
-          <Link href="/" className="outline-button">BACK TO HOME</Link>
-        </div>
+        <MarketGrid />
       </section>
     </SiteShell>
   );

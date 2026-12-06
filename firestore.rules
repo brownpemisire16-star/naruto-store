@@ -1,0 +1,112 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return signedIn()
+        && request.auth.uid == "ZAzfHL4GdCXrLcuITKiknlcrRZH2";
+    }
+
+    function listingIsAvailable(listingId) {
+      return exists(
+        /databases/$(database)/documents/listings/$(listingId)
+      )
+      && get(
+        /databases/$(database)/documents/listings/$(listingId)
+      ).data.published == true
+      && get(
+        /databases/$(database)/documents/listings/$(listingId)
+      ).data.status == "available";
+    }
+
+    match /listings/{listingId} {
+      allow read: if isAdmin()
+        || (
+          resource.data.published == true
+          && resource.data.status == "available"
+        );
+
+      allow create, update, delete: if isAdmin();
+    }
+
+    match /orders/{orderId} {
+      allow create: if signedIn()
+        && request.resource.data.keys().hasAll([
+          "listingId",
+          "accountTitle",
+          "customerUid",
+          "customerName",
+          "customerContact",
+          "paymentMethod",
+          "status",
+          "createdAt"
+        ])
+        && request.resource.data.keys().hasOnly([
+          "listingId",
+          "accountTitle",
+          "customerUid",
+          "customerName",
+          "customerContact",
+          "paymentMethod",
+          "status",
+          "createdAt"
+        ])
+        && request.resource.data.customerUid == request.auth.uid
+        && request.resource.data.status == "pending"
+        && request.resource.data.listingId is string
+        && listingIsAvailable(request.resource.data.listingId)
+        && request.resource.data.accountTitle ==
+          get(/databases/$(database)/documents/listings/$(request.resource.data.listingId)).data.title
+        && request.resource.data.customerName is string
+        && request.resource.data.customerName.size() > 0
+        && request.resource.data.customerName.size() <= 80
+        && request.resource.data.customerContact is string
+        && request.resource.data.customerContact.size() > 0
+        && request.resource.data.customerContact.size() <= 40
+        && request.resource.data.paymentMethod in [
+          "contact_seller",
+          "bank_transfer"
+        ]
+        && request.resource.data.createdAt is timestamp;
+
+      allow read: if isAdmin()
+        || (
+          signedIn()
+          && resource.data.customerUid == request.auth.uid
+        );
+
+      allow update, delete: if isAdmin();
+    }
+
+    match /accountCredentials/{listingId} {
+      allow read, write: if isAdmin();
+    }
+
+    match /orderDeliveries/{orderId} {
+      allow write: if isAdmin();
+
+      allow read: if isAdmin()
+        || (
+          signedIn()
+          && exists(
+            /databases/$(database)/documents/orders/$(orderId)
+          )
+          && get(
+            /databases/$(database)/documents/orders/$(orderId)
+          ).data.customerUid == request.auth.uid
+          && get(
+            /databases/$(database)/documents/orders/$(orderId)
+          ).data.status == "paid"
+        );
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
