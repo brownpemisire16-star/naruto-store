@@ -12,6 +12,19 @@ export default function Home() {
   return (
     <SiteShell>
       <section className="hero">
+        <video
+          className="hero-background-video"
+          autoPlay
+          muted
+          loop
+          playsInline
+          preload="metadata"
+          aria-hidden="true"
+          tabIndex={-1}
+        >
+          <source src="/naruto-store-home-background.mp4" type="video/mp4" />
+        </video>
+        <div className="hero-video-overlay" aria-hidden="true" />
         <div className="hero-grid" />
         <div className="hero-glow glow-one" />
         <div className="hero-glow glow-two" />

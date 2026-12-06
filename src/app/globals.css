@@ -533,3 +533,36 @@ button, a { -webkit-tap-highlight-color: transparent; }
   .checkout-form { padding: 18px; }
   .market-results button { white-space: nowrap; }
 }
+
+/* Stage 20: silent cinematic homepage video */
+.hero-background-video {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 42%;
+  pointer-events: none;
+}
+.hero-video-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background:
+    linear-gradient(90deg, rgba(5,5,5,.94), rgba(5,5,5,.78) 43%, rgba(5,5,5,.34)),
+    linear-gradient(0deg, rgba(5,5,5,.62), transparent 42%, rgba(5,5,5,.18));
+}
+.hero-grid, .hero-glow { z-index: 1; }
+.hero-content { z-index: 3; }
+.hero-side-label, .hero-bottom { z-index: 2; }
+
+@media (max-width: 640px) {
+  .hero-background-video { object-position: 58% center; }
+  .hero-video-overlay {
+    background:
+      linear-gradient(90deg, rgba(5,5,5,.86), rgba(5,5,5,.48)),
+      linear-gradient(0deg, rgba(5,5,5,.68), transparent 55%);
+  }
+}
