@@ -14,9 +14,15 @@ export async function POST(request: NextRequest) {
 
     try {
       await getServerAuth().verifyIdToken(token);
-    } catch {
+    } catch (error) {
+      const authError = error as { code?: string; message?: string };
+      console.error("Payment Firebase verification failed:", {
+        code: authError.code || "unknown",
+        message: authError.message || "No error message"
+      });
+
       return NextResponse.json(
-        { error: "Your session is invalid or expired. Please try again." },
+        { error: "Firebase authentication failed. Please try again." },
         { status: 401 }
       );
     }
