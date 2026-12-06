@@ -33,6 +33,8 @@ type StoreOrder = {
   customerContact: string;
   paymentMethod: string;
   status: string;
+  paymentProofUrl?: string;
+  transactionReference?: string;
 };
 
 export default function AdminDashboardClient() {
@@ -279,6 +281,16 @@ export default function AdminDashboardClient() {
                 <strong>{order.accountTitle}</strong>
                 <p>{order.customerName} · {order.customerContact}</p>
                 <p>Payment: {order.paymentMethod} · Status: {order.status}</p>
+                {order.transactionReference && (
+                  <p>Transaction reference: {order.transactionReference}</p>
+                )}
+                {order.paymentProofUrl && (
+                  <p>
+                    <a href={order.paymentProofUrl} target="_blank" rel="noreferrer">
+                      VIEW PAYMENT SCREENSHOT
+                    </a>
+                  </p>
+                )}
                 <small>Order: {order.id}</small>
               </div>
               {order.status === "pending" && (

@@ -54,7 +54,10 @@ service cloud.firestore {
           "customerContact",
           "paymentMethod",
           "status",
-          "createdAt"
+          "createdAt",
+          "paymentProofUrl",
+          "transactionReference",
+          "paymentSubmittedAt"
         ])
         && request.resource.data.customerUid == request.auth.uid
         && request.resource.data.status == "pending"
@@ -72,7 +75,25 @@ service cloud.firestore {
           "contact_seller",
           "bank_transfer"
         ]
-        && request.resource.data.createdAt is timestamp;
+        && request.resource.data.createdAt is timestamp
+        && (
+          request.resource.data.paymentMethod == "contact_seller"
+          || (
+            "paymentProofUrl" in request.resource.data
+            && request.resource.data.paymentProofUrl is string
+            && request.resource.data.paymentProofUrl.size() > 0
+            && request.resource.data.paymentProofUrl.size() <= 2000
+            && "paymentSubmittedAt" in request.resource.data
+            && request.resource.data.paymentSubmittedAt is timestamp
+          )
+        )
+        && (
+          !("transactionReference" in request.resource.data)
+          || (
+            request.resource.data.transactionReference is string
+            && request.resource.data.transactionReference.size() <= 100
+          )
+        );
 
       allow read: if isAdmin()
         || (

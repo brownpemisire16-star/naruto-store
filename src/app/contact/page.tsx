@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import SiteShell from "@/components/site-shell";
+import PaymentDetails from "@/components/payment-details";
 
 export const metadata: Metadata = { title: "Contact" };
 
@@ -10,13 +11,12 @@ export default function ContactPage() {
       <section className="page-hero">
         <span className="section-kicker">WE ARE HERE TO HELP</span>
         <h1>CONTACT <span>US</span></h1>
-        <p>Questions about an account or an order? Get in touch with the store.</p>
+        <p>Questions about an account or an order? Contact the store directly.</p>
       </section>
       <section className="page-content">
+        <PaymentDetails />
         <div className="contact-panel">
-          <span className="section-kicker">CUSTOMER SUPPORT</span>
-          <h2>NEED HELP?</h2>
-          <p>Our store contact details will be added when the administrator configures customer support.</p>
+          <h2>NEED AN ACCOUNT?</h2>
           <Link href="/accounts" className="primary-button">BROWSE ACCOUNTS</Link>
         </div>
       </section>
